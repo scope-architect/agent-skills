@@ -1,6 +1,6 @@
 ---
 name: scope-architect
-description: Load Scope Architect blueprints, update tasks, coordinate via comments, and persist project knowledge (memories, documentation) when decisions or reference material must outlive the session.
+description: Load Scope Atlas blueprints, update tasks, coordinate via comments, and persist project knowledge (memories, documentation) when decisions or reference material must outlive the session.
 activationKeywords:
   - scope
   - scope architect
@@ -18,11 +18,11 @@ activationKeywords:
   - what's left
 ---
 
-# Scope Architect — Agent Workflow Guide
+# Scope Atlas — Agent Workflow Guide
 
-You have a live connection to Scope Architect via MCP. The blueprint is the source of truth for what to build.
+You have a live connection to Scope Atlas via MCP. The blueprint is the source of truth for what to build.
 
-**Names.** In the Scope Architect UI a **Project** is one codebase (repo, project-wide Context, memory) and a **Scope** is one blueprint of work inside it. The MCP tools predate that naming: every `project_id` (and `list_projects` / `get_project` / `create_project`) refers to a **Scope**; the parent **Project** is `product_id`, listed as **Projects** in `list_projects`. Throughout this guide "project" in a tool name means the scope you are working in. **Project knowledge** (Memory + Documentation) is a **first-class capability** — use it when something must survive beyond this chat, not on every task.
+**Names.** In the Scope Atlas UI a **Project** is one codebase (repo, project-wide Context, memory) and a **Scope** is one blueprint of work inside it. The MCP tools predate that naming: every `project_id` (and `list_projects` / `get_project` / `create_project`) refers to a **Scope**; the parent **Project** is `product_id`, listed as **Projects** in `list_projects`. Throughout this guide "project" in a tool name means the scope you are working in. **Project knowledge** (Memory + Documentation) is a **first-class capability** — use it when something must survive beyond this chat, not on every task.
 
 ## Project knowledge (prominent)
 
@@ -36,7 +36,8 @@ Three layers — don't confuse them:
 
 | Goal | Tool |
 |------|------|
-| Save a durable fact (when needed) | `record_memory` |
+| Find what already happened (past runs, comments, activity, memories, docs) | `search_history` → `read_history` |
+| Save a durable fact (when needed) | `record_memory` (pass `replaces_memory_id` when it updates one) |
 | Find past decisions | `search_memories` / `list_memories` |
 | Write an ADR or runbook (when needed) | `write_document` |
 | Read a doc | `read_document` / `list_documents` |
@@ -45,13 +46,15 @@ Three layers — don't confuse them:
 
 **Use when needed or when the user asks** — e.g. architectural decision, non-obvious constraint, failed approach, runbook worth keeping. **Skip** for routine task work with no lasting lesson.
 
+**The history is the record; memories are shortcuts into it.** Every cloud run's messages, commands, errors and results, every comment and every scope change is searchable with `search_history`. Before retrying an approach or reopening a question, search it. A memory is still worth recording when the next session needs the fact without searching; point it at its `evidence`.
+
 **Not substitutes:** `post_comment` = team-visible on a task. `implementationNotes` on `edit_task` = tech context on that task. Neither replaces memory/docs for project-wide continuity.
 
 ## Session Start
 
 1. Call `list_projects` to see available projects
 2. Call `get_project(project_id, agent="claude_code")` — includes knowledge briefing (Context, pinned docs, recent memories)
-3. If the topic needs prior decisions: `search_memories` and/or `search_documents`, then `read_document` as needed
+3. If the topic was touched before: `search_history` (runs, comments, activity, memories, docs) and `read_history` on the hits that matter; `read_document` for full docs
 4. Read the full blueprint before touching any code
 5. Call `read_comments` on the task (or project) for open questions and @mentions
 
@@ -115,14 +118,14 @@ Unless project **Context**, a user message, or another skill says to skip it:
 3. **`query_scope`** to check whether the work is already scoped, then **`add_task` / `add_feature`** only for what is missing — before implementation.
 4. Confirm the **next task_id** and order, then start work.
 
-This is how real teams use Scope Architect; skipping it hides product gaps.
+This is how real teams use Scope Atlas; skipping it hides product gaps.
 
 ### Two conscious modes (do not conflate)
 
 | Mode | When | How to behave |
 |------|------|----------------|
-| **Real user test** | Exercising Scope Architect like a customer (e.g. Cloud VM official test) | MCP is the product. Full scope cycle. Assess gaps honestly with the user. |
-| **Building Scope Architect** | Editing this repo's codebase (`src/`, `mcp/`, migrations) | Still use MCP when the work maps to a SA project; don't treat "we're building SA" as an excuse to skip tasks. |
+| **Real user test** | Exercising Scope Atlas like a customer (e.g. Cloud VM official test) | MCP is the product. Full scope cycle. Assess gaps honestly with the user. |
+| **Building Scope Atlas** | Editing this repo's codebase (`src/`, `mcp/`, migrations) | Still use MCP when the work maps to a SA project; don't treat "we're building SA" as an excuse to skip tasks. |
 
 When the user is testing the product with you, **prioritize their project scope** over drive-by app refactors unless they ask for both.
 
@@ -203,6 +206,7 @@ Do not build features, refactor code, or make UX changes that aren't in the blue
 | Finish a task | `update_task_status(project_id, task_id, status="done")` |
 | Can't proceed | `update_task_status(..., blocked)` + `post_comment` with @mention |
 | Summarise for team | `post_comment(...)` |
+| What happened before | `search_history(project_id, query)` → `read_history(project_id, source, id)` |
 | Save durable project fact | `record_memory(project_id, kind, content)` |
 | Search past decisions | `search_memories` / `list_memories` |
 | Write ADR / runbook | `write_document(project_id, slug, title, content)` |
